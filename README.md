@@ -193,8 +193,10 @@ Everything below fits inside free tiers: **Render** hosts the API and the static
 ### 1. Database (Neon)
 Create a project and copy the pooled connection string. It must include `?sslmode=require`.
 
+Pick the region that matches the Render service below. For Singapore that is **AWS Asia Pacific 1 (ap-southeast-1)**, since Render has no Indian region. Latency between the API and the database matters more than latency to your browser, and neither Render nor Neon lets you move a service between regions after creation.
+
 ### 2. API and frontend (Render)
-[`render.yaml`](./render.yaml) describes both services. In Render pick **New → Blueprint**, connect this repository, and fill in the secrets it prompts for:
+[`render.yaml`](./render.yaml) describes both services. In Render pick **New → Blueprint**, connect this repository, and fill in the secrets it prompts for. The blueprint targets `singapore` — change the `region` value if you deploy somewhere else:
 
 | Variable | Value |
 |---|---|
