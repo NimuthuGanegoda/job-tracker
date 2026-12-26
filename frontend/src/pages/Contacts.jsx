@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../api/client";
 import AppShell from "../components/AppShell";
 import toast from "react-hot-toast";
-import { Plus, Trash2, Mail, Building2, X, Pencil } from "lucide-react";
+import { Plus, Trash2, Mail, Building2, X, Pencil, Search } from "lucide-react";
 import EditContactForm from "../components/EditContactForm";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useOnboarding } from "../context/OnboardingContext";
@@ -16,6 +16,7 @@ function Contacts() {
   const [applications, setApplications] = useState([]);
   const navigate = useNavigate();
   const [editingContact, setEditingContact] = useState(null);
+  const [query, setQuery] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
 
   const handleContactUpdated = (updated) => {
@@ -80,6 +81,15 @@ function Contacts() {
 
   const activeContacts = (isDemoActive && contacts.length === 0) ? demoData.contacts : contacts;
   const activeApplications = (isDemoActive && applications.length === 0) ? demoData.applications : applications;
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleContacts = normalizedQuery
+    ? activeContacts.filter((c) =>
+      [c.name, c.role, c.company, c.email, c.notes]
+        .filter(Boolean)
+        .some((value) => value.toLowerCase().includes(normalizedQuery))
+    )
+    : activeContacts;
 
   return (
     <AppShell>
@@ -170,15 +180,31 @@ function Contacts() {
         </form>
       )}
 
+      {activeContacts.length > 0 && (
+        <div className="relative mb-4 max-w-sm">
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted dark:text-muted-dark" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name, company, email, or notes..."
+            aria-label="Search contacts"
+            className="w-full pl-8 pr-3 py-2 text-sm rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark focus:outline-none focus:ring-2 focus:ring-accent"
+          />
+        </div>
+      )}
+
       {loading ? (
         <p className="text-muted dark:text-muted-dark">Loading...</p>
       ) : activeContacts.length === 0 ? (
         <p className="text-muted dark:text-muted-dark">
           No contacts yet — add recruiters or referrals you've connected with.
         </p>
+      ) : visibleContacts.length === 0 ? (
+        <p className="text-muted dark:text-muted-dark">No contacts match “{query.trim()}”.</p>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {activeContacts.map((c) => (
+          {visibleContacts.map((c) => (
             <div
               key={c.id}
               id={`contact-${c.id}`}

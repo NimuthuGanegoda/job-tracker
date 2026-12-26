@@ -1,25 +1,35 @@
-import { useEffect, useState } from "react";
-import { Save, Bell } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Save, Bell, Camera, ShieldCheck, Database, Download, Trash2 } from "lucide-react";
 import api from "../api/client";
 import AppShell from "../components/AppShell";
 import toast from "react-hot-toast";
-import { useRef } from "react";
-import { Camera } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
 import heic2any from "heic2any";
+import { useAuth } from "../context/AuthContext";
 import AvatarCropModal from "../components/AvatarCropModal";
+import ChangePasswordForm from "../components/ChangePasswordForm";
+import DeleteAccountModal from "../components/DeleteAccountModal";
 
+const inputClass =
+  "w-full p-2.5 rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark focus:outline-none focus:ring-2 focus:ring-accent";
 
 function Settings() {
-  const [profile, setProfile] = useState({ name: "", targetRole: "", weeklyGoal: 5, remindersEnabled: true, avatarUrl: "" });
+  const [profile, setProfile] = useState({
+    name: "",
+    targetRole: "",
+    weeklyGoal: 5,
+    remindersEnabled: true,
+    avatarUrl: "",
+    hasPassword: true,
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const { updateUser } = useAuth();
   const [cropSrc, setCropSrc] = useState(null);
   const [viewingAvatar, setViewingAvatar] = useState(false);
-
-  const fileInputRef = useRef(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef(null);
 
   const handleFileSelect = async (e) => {
     let file = e.target.files[0];
@@ -69,10 +79,6 @@ function Settings() {
     }
   };
 
-  function isHeicConversionError(err) {
-    return err?.message?.includes("format") || !err?.response;
-  }
-
   useEffect(() => {
     let ignore = false;
     api.get("/users/me").then((res) => {
@@ -95,6 +101,24 @@ function Settings() {
       toast.error("Failed to update profile");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleExportData = async () => {
+    setExporting(true);
+    try {
+      const res = await api.get("/users/me/export", { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `jobtrack-export-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      window.URL.revokeObjectURL(url);
+      toast.success("Data exported");
+    } catch {
+      toast.error("Failed to export data");
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -163,7 +187,7 @@ function Settings() {
               value={profile.name || ""}
               onChange={(e) => setProfile({ ...profile, name: e.target.value })}
               placeholder="Your name"
-              className="w-full p-2.5 rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark focus:outline-none focus:ring-2 focus:ring-accent"
+              className={inputClass}
             />
           </div>
 
@@ -174,21 +198,19 @@ function Settings() {
               value={profile.targetRole || ""}
               onChange={(e) => setProfile({ ...profile, targetRole: e.target.value })}
               placeholder="e.g. Software Engineer Intern"
-              className="w-full p-2.5 rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark focus:outline-none focus:ring-2 focus:ring-accent"
+              className={inputClass}
             />
           </div>
 
           <div>
-            <label className="text-sm font-medium block mb-1.5">
-              Weekly Application Goal
-            </label>
+            <label className="text-sm font-medium block mb-1.5">Weekly Application Goal</label>
             <input
               type="number"
               min="1"
               max="100"
               value={profile.weeklyGoal}
               onChange={(e) => setProfile({ ...profile, weeklyGoal: e.target.value })}
-              className="w-full p-2.5 rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark focus:outline-none focus:ring-2 focus:ring-accent"
+              className={inputClass}
             />
             <p className="text-xs text-muted dark:text-muted-dark mt-1">
               Used to track your weekly progress on the dashboard
@@ -227,7 +249,53 @@ function Settings() {
             {saving ? "Saving..." : "Save Changes"}
           </button>
         </form>
+
+        <section className="mt-8 pt-6 border-t border-border-subtle dark:border-border-subtle-dark">
+          <h2 className="text-sm font-semibold mb-3 flex items-center gap-2">
+            <ShieldCheck size={16} className="text-accent" /> Password
+          </h2>
+          <ChangePasswordForm hasPassword={profile.hasPassword !== false} />
+        </section>
+
+        <section className="mt-8 pt-6 border-t border-border-subtle dark:border-border-subtle-dark">
+          <h2 className="text-sm font-semibold mb-3 flex items-center gap-2">
+            <Database size={16} className="text-accent" /> Data & Privacy
+          </h2>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark">
+              <div>
+                <p className="text-sm font-medium">Export your data</p>
+                <p className="text-xs text-muted dark:text-muted-dark">
+                  Download a JSON copy of your profile, applications, notes, contacts, and notifications
+                </p>
+              </div>
+              <button
+                onClick={handleExportData}
+                disabled={exporting}
+                className="flex items-center gap-2 bg-surface dark:bg-surface-dark border border-border-subtle dark:border-border-subtle-dark px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-50 flex-shrink-0"
+              >
+                <Download size={14} /> {exporting ? "Exporting..." : "Export"}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-red-500/5 border border-red-500/30">
+              <div>
+                <p className="text-sm font-medium text-red-500">Delete account</p>
+                <p className="text-xs text-muted dark:text-muted-dark">
+                  Permanently remove your account and all tracked data
+                </p>
+              </div>
+              <button
+                onClick={() => setDeleteOpen(true)}
+                className="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg text-sm font-medium flex-shrink-0"
+              >
+                <Trash2 size={14} /> Delete
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
+
       {cropSrc && (
         <AvatarCropModal
           imageSrc={cropSrc}
@@ -242,6 +310,12 @@ function Settings() {
         >
           <img src={profile.avatarUrl} alt="Profile" className="max-w-sm max-h-[80vh] rounded-lg object-contain" />
         </div>
+      )}
+      {deleteOpen && (
+        <DeleteAccountModal
+          hasPassword={profile.hasPassword !== false}
+          onClose={() => setDeleteOpen(false)}
+        />
       )}
     </AppShell>
   );

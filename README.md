@@ -17,15 +17,18 @@ In today's job market, applying to a handful of companies isn't enough — you'r
 ### Applications
 - Full CRUD with company, role, status, job posting link, and follow-up reminders
 - Three views: **List**, **Kanban** (drag-and-drop between stages), and **Analytics** (charts, response/offer rate, weekly trend)
-- Tags for categorization (e.g. Referral, Remote, Dream company)
+- Tags for categorization (e.g. Referral, Remote, Dream company) with tag filtering
+- Search across company, role, link, and tags, plus sorting by date, company, or follow-up
+- CSV import with a downloadable template and per-row error reporting
+- CSV export
 - Timestamped notes timeline per application — like a lightweight CRM log
 - File attachments (resumes, cover letters) via Cloudinary
 - Company logos auto-fetched
-- CSV export
 - Global search / command palette (`⌘K`)
 
 ### Contacts
 - Track recruiters, referrals, and networking contacts
+- Search contacts by name, company, email, or notes
 - Link a contact directly to the application they're associated with (bidirectional navigation)
 
 ### Calendar
@@ -35,6 +38,10 @@ In today's job market, applying to a handful of companies isn't enough — you'r
 - Editable profile: name, target role, weekly application goal
 - Profile picture upload with crop/zoom, HEIC support, and automatic compression
 - Weekly goal progress bar on the dashboard
+- Change password, or set a first password on a Google-only account
+- Toggle date reminder notifications
+- Export all account data as JSON
+- Delete account and all related data
 
 ### Notifications & Onboarding
 - Reminder notifications 7 days and 1 day before a follow-up date
@@ -42,7 +49,9 @@ In today's job market, applying to a handful of companies isn't enough — you'r
 
 ### Auth & Account
 - Email/password signup and login
-- Google Sign-In
+- Google Sign-In (with a clear error when a Google-only account tries password login)
+- Password change and account deletion with confirmation
+- Per-user data isolation enforced on every route
 - Dark/light theme toggle
 
 ---
@@ -74,7 +83,7 @@ In today's job market, applying to a handful of companies isn't enough — you'r
 - google-auth-library (Google OAuth verification)
 
 **Testing**
-- Jest + Supertest — 34 tests covering auth, CRUD, and cross-user ownership boundaries
+- Jest + Supertest — 58 tests covering auth, CRUD, CSV import/export, account security, and cross-user ownership boundaries
 
 **Deployment**
 - Backend: [Render](https://render.com)
