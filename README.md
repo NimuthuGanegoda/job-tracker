@@ -167,6 +167,7 @@ npm install
 Create `frontend/.env`:
 ```env
 VITE_API_URL="http://localhost:5001/api"
+# Optional: without a client ID the Google button is hidden and email/password still works.
 VITE_GOOGLE_CLIENT_ID="your_google_client_id.apps.googleusercontent.com"
 ```
 
@@ -214,6 +215,8 @@ Prefer clicking through the dashboard? The equivalent settings are:
 ### 3. Final wiring
 - Set `FRONTEND_URL` on the API to the deployed frontend URL. Comma-separated values are supported.
 - Add that same URL to **Authorized JavaScript origins** in Google Cloud Console.
+
+Google Sign-In is optional. Leave `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` empty and the button is hidden, while email/password signup keeps working. The API answers `503` on `/api/auth/google` until a client ID exists.
 
 ### Free-tier notes
 - Free API services sleep after about 15 minutes of inactivity. [`.github/workflows/keep-alive.yml`](./.github/workflows/keep-alive.yml) pings the health endpoint every 10 minutes; set the repository variable `API_HEALTH_URL` to `https://<api-service>.onrender.com/api/health` to activate it.

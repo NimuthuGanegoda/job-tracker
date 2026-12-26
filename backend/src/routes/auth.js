@@ -14,6 +14,10 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 router.post("/google", async (req, res, next) => {
   try {
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(503).json({ error: "Google sign-in is not configured on this server" });
+    }
+
     const { credential } = req.body;
     if (!credential) {
       return res.status(400).json({ error: "Missing Google credential" });
