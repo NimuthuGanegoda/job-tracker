@@ -1,0 +1,3 @@
+# SPA fallback for Netlify and Cloudflare Pages: every route is served by index.html.
+# Render static sites ignore this file and use the rewrite rule in render.yaml instead.
+/*    /index.html   200

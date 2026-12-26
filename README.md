@@ -87,8 +87,10 @@ In today's job market, applying to a handful of companies isn't enough — you'r
 
 **Deployment**
 - Backend: [Render](https://render.com)
-- Frontend: [Vercel](https://vercel.com)
+- Frontend: [Render static site](https://render.com/docs/static-sites)
 - Database: [Neon](https://neon.tech) (serverless Postgres)
+- Blueprint: [`render.yaml`](./render.yaml) provisions both services in one step
+<!-- The original deployment used Vercel for the frontend; see the Deployment section if you want to go back. -->
 
 ---
 
@@ -186,9 +188,47 @@ Tests run against a separate database — create `backend/.env.test` with its ow
 
 ## Deployment
 
-- **Backend (Render):** root directory `backend`, build command `npm install && npm run build` (runs `prisma generate` + `prisma migrate deploy`), start command `npm start`.
+Everything below fits inside free tiers: **Render** hosts the API and the static frontend, **Neon** provides PostgreSQL, **Cloudinary** stores uploads.
+
+### 1. Database (Neon)
+Create a project and copy the pooled connection string. It must include `?sslmode=require`.
+
+### 2. API and frontend (Render)
+[`render.yaml`](./render.yaml) describes both services. In Render pick **New → Blueprint**, connect this repository, and fill in the secrets it prompts for:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Neon pooled connection string |
+| `JWT_SECRET` | `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `FRONTEND_URL` | Deployed frontend URL, set after step 3 |
+| `GOOGLE_CLIENT_ID` | Google Cloud OAuth client ID |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Cloudinary dashboard |
+| `VITE_API_URL` | `https://<api-service>.onrender.com/api` |
+| `VITE_GOOGLE_CLIENT_ID` | Same client ID as `GOOGLE_CLIENT_ID` |
+
+Prefer clicking through the dashboard? The equivalent settings are:
+
+- **API:** root directory `backend`, build `npm install && npm run build` (runs `prisma generate` + `prisma migrate deploy`), start `npm start`, health check path `/api/health`.
+- **Frontend:** root directory `frontend`, build `npm install && npm run build`, publish directory `dist`, rewrite `/*` → `/index.html`.
+
+### 3. Final wiring
+- Set `FRONTEND_URL` on the API to the deployed frontend URL. Comma-separated values are supported.
+- Add that same URL to **Authorized JavaScript origins** in Google Cloud Console.
+
+### Free-tier notes
+- Free API services sleep after about 15 minutes of inactivity. [`.github/workflows/keep-alive.yml`](./.github/workflows/keep-alive.yml) pings the health endpoint every 10 minutes; set the repository variable `API_HEALTH_URL` to `https://<api-service>.onrender.com/api/health` to activate it.
+- CORS allows localhost, `*.onrender.com`, `*.netlify.app`, `*.pages.dev`, and anything listed in `FRONTEND_URL`. Add other providers to `DEPLOYED_ORIGIN_PATTERNS` in `backend/src/app.js`.
+
+### Other frontend hosts
+Netlify and Cloudflare Pages work with the same build settings. `frontend/public/_redirects` already supplies the SPA fallback they need.
+
+<!--
+Vercel — the original deployment path. Kept for reference. To use it again,
+uncomment `/^https:\/\/[a-z0-9-]+\.vercel\.app$/i` in DEPLOYED_ORIGIN_PATTERNS.
+
 - **Frontend (Vercel):** root directory `frontend`, framework preset Vite, set the environment variables listed above.
 - Remember to update `FRONTEND_URL` on the backend and the authorized JavaScript origin in Google Cloud Console once you have your production frontend URL.
+-->
 
 ---
 
