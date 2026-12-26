@@ -1,0 +1,10 @@
+# The image only needs backend/, so keep the build context small.
+frontend
+.git
+.github
+node_modules
+**/node_modules
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example
