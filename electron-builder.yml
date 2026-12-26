@@ -1,0 +1,53 @@
+appId: com.jobtrack.desktop
+productName: JobTrack
+directories:
+  output: release
+  buildResources: desktop/build
+
+# The backend runs inside Electron, so its sources, its generated SQLite client and
+# its node_modules ship alongside the app. frontend/dist is served by that process.
+# The backend is copied by afterPack: electron-builder strips node_modules from
+# extraResources, and the API cannot run without its dependencies.
+extraResources:
+  - from: frontend/dist
+    to: frontend
+
+afterPack: desktop/scripts/after-pack.js
+
+files:
+  - desktop/**
+  - "!desktop/stage/**"
+  - package.json
+
+asarUnpack:
+  - "**/*.node"
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  artifactName: JobTrack-${version}-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: JobTrack
+
+portable:
+  artifactName: JobTrack-${version}-portable.${ext}
+
+linux:
+  target:
+    - AppImage
+  category: Office
+  artifactName: JobTrack-${version}-${arch}.${ext}
+
+mac:
+  target:
+    - dmg
+  category: public.app-category.productivity
+  artifactName: JobTrack-${version}-${arch}.${ext}
