@@ -5,25 +5,16 @@ const requireAuth = require("../middleware/auth");
 const validate = require("../middleware/validate");
 const { applicationSchema, activityLogSchema } = require("../validators/applicationValidators");
 const upload = require("../middleware/upload");
+const uploadCsv = require("../middleware/uploadCsv");
 const cloudinary = require("../cloudinary");
+const { buildCsv } = require("../utils/csv");
+const { resolveTags } = require("../services/tagService");
+const { importApplicationsFromCsv } = require("../services/csvImportService");
 const { handleApplicationDateChange } = require("../services/reminderService");
 
 const router = express.Router();
 
 router.use(requireAuth);
-
-// Helper: connect-or-create tags by name, scoped per user via applications
-async function resolveTags(tagNames = []) {
-  const tags = await Promise.all(
-    tagNames.map(async (name) => {
-      const existing = await prisma.tag.findFirst({ where: { name } });
-      if (existing) return { id: existing.id };
-      const created = await prisma.tag.create({ data: { name } });
-      return { id: created.id };
-    })
-  );
-  return tags;
-}
 
 router.get("/export", async (req, res, next) => {
   try {
@@ -34,29 +25,46 @@ router.get("/export", async (req, res, next) => {
     });
 
     const headers = ["Company", "Role", "Status", "Date Applied", "Follow-up Date", "Link", "Tags"];
-    const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
 
-    const rows = applications.map((a) =>
-      [
-        a.company,
-        a.role,
-        a.status,
-        new Date(a.dateApplied).toLocaleDateString(),
-        a.followUpDate ? new Date(a.followUpDate).toLocaleDateString() : "",
-        a.link || "",
-        a.tags.map((t) => t.name).join("; "),
-      ]
-        .map(escapeCsv)
-        .join(",")
-    );
+    const rows = applications.map((a) => [
+      a.company,
+      a.role,
+      a.status,
+      new Date(a.dateApplied).toISOString().slice(0, 10),
+      a.followUpDate ? new Date(a.followUpDate).toISOString().slice(0, 10) : "",
+      a.link || "",
+      a.tags.map((t) => t.name).join("; "),
+    ]);
 
-    const csv = [headers.map(escapeCsv).join(","), ...rows].join("\n");
+    const csv = buildCsv(headers, rows);
 
     res.setHeader("Content-Type", "text/csv");
     res.setHeader("Content-Disposition", "attachment; filename=applications.csv");
     res.send(csv);
   } catch (err) {
     logger.error({ err }, "Failed to export CSV");
+    next(err);
+  }
+});
+
+router.post("/import", uploadCsv.single("file"), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "No CSV file uploaded" });
+    }
+
+    const summary = await importApplicationsFromCsv({
+      userId: req.userId,
+      csvText: req.file.buffer.toString("utf8"),
+    });
+
+    logger.info({ userId: req.userId, ...summary, applicationIds: undefined }, "Imported applications from CSV");
+    res.status(201).json(summary);
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    logger.error({ err }, "Failed to import applications");
     next(err);
   }
 });

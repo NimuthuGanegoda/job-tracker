@@ -81,7 +81,8 @@ router.post("/login", authLimiter, validate(loginSchema), async (req, res, next)
     const { email, password } = req.body;
 
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
+    // Accounts created with Google Sign-In have no password hash to compare against.
+    if (!user || !user.password) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import TagInput from "./ui/TagInput";
+import { APPLICATION_STATUSES } from "../constants/statuses";
 
 function AddApplicationForm({ onAdd }) {
   const [company, setCompany] = useState("");
   const [role, setRole] = useState("");
   const [link, setLink] = useState("");
   const [followUpDate, setFollowUpDate] = useState("");
+  const [status, setStatus] = useState("Applied");
   const [tags, setTags] = useState([]);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -16,6 +18,7 @@ function AddApplicationForm({ onAdd }) {
     setRole("");
     setLink("");
     setFollowUpDate("");
+    setStatus("Applied");
     setTags([]);
     setOpen(false);
   };
@@ -31,7 +34,7 @@ function AddApplicationForm({ onAdd }) {
         link: link || undefined,
         followUpDate: followUpDate || undefined,
         tagNames: tags,
-        status: "Applied",
+        status,
       });
       reset();
     } catch (err) {
@@ -87,16 +90,32 @@ function AddApplicationForm({ onAdd }) {
           className="w-full p-2.5 rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark focus:outline-none focus:ring-2 focus:ring-accent"
         />
 
-        <div>
-          <label className="text-xs text-muted dark:text-muted-dark block mb-1">
-            Follow-up reminder (optional)
-          </label>
-          <input
-            type="date"
-            value={followUpDate}
-            onChange={(e) => setFollowUpDate(e.target.value)}
-            className="w-full p-2.5 rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark focus:outline-none focus:ring-2 focus:ring-accent"
-          />
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs text-muted dark:text-muted-dark block mb-1">Status</label>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="w-full p-2.5 rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark focus:outline-none focus:ring-2 focus:ring-accent"
+            >
+              {APPLICATION_STATUSES.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-muted dark:text-muted-dark block mb-1">
+              Follow-up reminder (optional)
+            </label>
+            <input
+              type="date"
+              value={followUpDate}
+              onChange={(e) => setFollowUpDate(e.target.value)}
+              className="w-full p-2.5 rounded-lg bg-elevated dark:bg-elevated-dark border border-border-subtle dark:border-border-subtle-dark focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+          </div>
         </div>
 
         <div>

@@ -28,34 +28,46 @@ app.use(
   })
 );
 
+const LOCAL_ORIGIN_PATTERNS = [/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i];
+
+const DEPLOYED_ORIGIN_PATTERNS = [
+  /^https:\/\/[a-z0-9-]+\.onrender\.com$/i,
+  /^https:\/\/[a-z0-9-]+\.netlify\.app$/i,
+  /^https:\/\/[a-z0-9-]+\.pages\.dev$/i,
+  // The original deployment used Vercel. Uncomment if you host there again.
+  // /^https:\/\/[a-z0-9-]+\.vercel\.app$/i,
+];
+
+// FRONTEND_URL accepts a comma-separated list so preview deployments can be added.
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+
+  const configuredOrigins = (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((value) => value.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+
+  if (configuredOrigins.includes(origin)) return true;
+
+  return [...LOCAL_ORIGIN_PATTERNS, ...DEPLOYED_ORIGIN_PATTERNS].some((pattern) =>
+    pattern.test(origin)
+  );
+}
+
 app.use(
   cors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-
-      const frontendUrl = process.env.FRONTEND_URL
-        ? process.env.FRONTEND_URL.trim().replace(/\/$/, "")
-        : null;
-
-      const isAllowed =
-        !frontendUrl ||
-        (frontendUrl && origin === frontendUrl) ||
-        origin.endsWith(".vercel.app") ||
-        origin.includes("localhost") ||
-        origin === "http://localhost:5173" ||
-        origin === "http://localhost:3000";
-
-      if (isAllowed) {
-        callback(null, true);
-      } else {
-        callback(null, true);
-      }
-    },
+    origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
     credentials: true,
   })
 );
 
 app.use(express.json({ limit: "10kb" }));
+
+// Kept outside the API limiter so uptime probes and keep-alive pings never trip it.
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", uptime: process.uptime() });
+});
+
 app.use("/api", apiLimiter);
 
 app.use("/api/auth", authRoutes);

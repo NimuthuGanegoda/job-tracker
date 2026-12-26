@@ -1,6 +1,12 @@
 function errorHandler(err, req, res, next) {
   req.log?.error({ err }, "Request error");
 
+  if (err.name === "MulterError") {
+    const message =
+      err.code === "LIMIT_FILE_SIZE" ? "File is too large" : "File upload failed";
+    return res.status(400).json({ error: message });
+  }
+
   if (err.code === "P2002") {
     return res.status(409).json({ error: "A record with this value already exists" });
   }

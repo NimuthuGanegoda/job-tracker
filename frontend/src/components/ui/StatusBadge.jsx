@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { APPLICATION_STATUSES } from "../../constants/statuses";
 
 export const statusStyles = {
   Applied: "bg-blue-500/15 text-blue-400 border-blue-500/30",
@@ -8,7 +9,7 @@ export const statusStyles = {
   Rejected: "bg-red-500/15 text-red-400 border-red-500/30",
 };
 
-function StatusBadge({ status, onChange, options = ["Applied", "OA", "Interview", "Offer", "Rejected"] }) {
+function StatusBadge({ status, onChange, options = APPLICATION_STATUSES }) {
   if (onChange) {
     return (
       <div className="relative inline-flex items-center">

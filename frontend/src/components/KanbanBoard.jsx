@@ -1,7 +1,8 @@
 import { DndContext, closestCorners, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import KanbanColumn from "./KanbanColumn";
+import { APPLICATION_STATUSES } from "../constants/statuses";
 
-const statuses = ["Applied", "OA", "Interview", "Offer", "Rejected"];
+const statuses = APPLICATION_STATUSES;
 
 function KanbanBoard({ applications, onStatusChange, onDelete }) {
   const sensors = useSensors(
