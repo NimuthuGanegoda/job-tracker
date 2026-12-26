@@ -86,10 +86,9 @@ In today's job market, applying to a handful of companies isn't enough — you'r
 - Jest + Supertest — 58 tests covering auth, CRUD, CSV import/export, account security, and cross-user ownership boundaries
 
 **Deployment**
-- Backend: [Render](https://render.com)
-- Frontend: [Render static site](https://render.com/docs/static-sites)
+- Backend: [Render](https://render.com) web service, defined in [`render.yaml`](./render.yaml)
+- Frontend: [GitHub Pages](https://pages.github.com/), built by [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml)
 - Database: [Neon](https://neon.tech) (serverless Postgres)
-- Blueprint: [`render.yaml`](./render.yaml) provisions both services in one step
 <!-- The original deployment used Vercel for the frontend; see the Deployment section if you want to go back. -->
 
 ---
@@ -167,6 +166,7 @@ npm install
 Create `frontend/.env`:
 ```env
 VITE_API_URL="http://localhost:5001/api"
+# Optional: without a client ID the Google button is hidden and email/password still works.
 VITE_GOOGLE_CLIENT_ID="your_google_client_id.apps.googleusercontent.com"
 ```
 
@@ -188,7 +188,7 @@ Tests run against a separate database — create `backend/.env.test` with its ow
 
 ## Deployment
 
-Everything below fits inside free tiers: **Render** hosts the API and the static frontend, **Neon** provides PostgreSQL, **Cloudinary** stores uploads.
+Everything below fits inside free tiers: **Render** hosts the API, **GitHub Pages** serves the frontend, **Neon** provides PostgreSQL, **Cloudinary** stores uploads.
 
 ### 1. Database (Neon)
 Create a project and copy the pooled connection string. It must include `?sslmode=require`.
@@ -215,12 +215,31 @@ Prefer clicking through the dashboard? The equivalent settings are:
 - Set `FRONTEND_URL` on the API to the deployed frontend URL. Comma-separated values are supported.
 - Add that same URL to **Authorized JavaScript origins** in Google Cloud Console.
 
+Google Sign-In is optional. Leave `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` empty and the button is hidden, while email/password signup keeps working. The API answers `503` on `/api/auth/google` until a client ID exists.
+
 ### Free-tier notes
 - Free API services sleep after about 15 minutes of inactivity. [`.github/workflows/keep-alive.yml`](./.github/workflows/keep-alive.yml) pings the health endpoint every 10 minutes; set the repository variable `API_HEALTH_URL` to `https://<api-service>.onrender.com/api/health` to activate it.
 - CORS allows localhost, `*.onrender.com`, `*.netlify.app`, `*.pages.dev`, and anything listed in `FRONTEND_URL`. Add other providers to `DEPLOYED_ORIGIN_PATTERNS` in `backend/src/app.js`.
 
+### Frontend on GitHub Pages
+
+Pages is static-only, so it hosts the built React app and nothing else — the API still needs a host.
+
+1. **Settings → Pages → Source: GitHub Actions.** The workflow can enable this itself, so this step is usually optional.
+2. **Settings → Secrets and variables → Actions → Variables**, add:
+   - `VITE_API_URL` — your API URL including `/api`, e.g. `https://jobtrack-api.onrender.com/api`
+   - `VITE_GOOGLE_CLIENT_ID` — optional
+3. Push to `main`, or run **Deploy frontend to GitHub Pages** from the Actions tab.
+4. The site appears at `https://<username>.github.io/<repository>/`.
+
+How the subpath works: the workflow builds with `VITE_BASE_PATH=/<repository>/`, `App.jsx` passes `import.meta.env.BASE_URL` to the router as its basename, and the build copies `index.html` to `404.html` so Pages serves the app for deep links like `/job-tracker/settings`.
+
+On the API, `FRONTEND_URL` must be the **origin only** — `https://<username>.github.io`, without the repository path. Paths and trailing slashes are tolerated, but the origin is what the browser sends.
+
+Because Vite inlines environment variables at build time, changing `VITE_API_URL` requires a new Pages build.
+
 ### Other frontend hosts
-Netlify and Cloudflare Pages work with the same build settings. `frontend/public/_redirects` already supplies the SPA fallback they need.
+The same build works on Netlify and Cloudflare Pages; `frontend/public/_redirects` supplies the SPA fallback they need. Skip `VITE_BASE_PATH` there, or set it to `/`.
 
 <!--
 Vercel — the original deployment path. Kept for reference. To use it again,
