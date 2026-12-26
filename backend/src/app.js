@@ -1,3 +1,4 @@
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -19,6 +20,10 @@ app.set("trust proxy", 1);
 app.use(
   helmet({
     crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    // Uploaded avatars and attachments are served from Cloudinary.
+    contentSecurityPolicy: {
+      directives: { imgSrc: ["'self'", "data:", "https:"] },
+    },
   })
 );
 app.use(
@@ -76,7 +81,29 @@ app.use("/api/users", userRoutes);
 app.use("/api/contacts", contactRoutes);
 app.use("/api/notifications", notificationRoutes);
 
-app.get("/", (req, res) => res.send("Job Tracker API running"));
+const { isCloudinaryConfigured, uploadsDir } = require("./storage");
+
+if (!isCloudinaryConfigured) {
+  // Local uploads live on disk when Cloudinary is not configured.
+  app.use(
+    "/uploads",
+    express.static(uploadsDir, { index: false, dotfiles: "deny", maxAge: "1d" })
+  );
+}
+
+const staticDir = process.env.SERVE_STATIC_DIR ? path.resolve(process.env.SERVE_STATIC_DIR) : null;
+
+if (staticDir) {
+  // Desktop builds serve the built UI from this same process, so the frontend can
+  // call a relative /api and avoid CORS, ports and a second server.
+  app.use(express.static(staticDir, { index: false }));
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+    res.sendFile(path.join(staticDir, "index.html"));
+  });
+} else {
+  app.get("/", (req, res) => res.send("Job Tracker API running"));
+}
 
 app.use(errorHandler);
 

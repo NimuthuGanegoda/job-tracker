@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import api from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { GoogleLogin } from "@react-oauth/google";
+import { isGoogleAuthEnabled } from "../constants/googleAuth";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -167,18 +168,22 @@ function Login() {
           </Link>
         </p>
 
-        <div className="mt-4 flex items-center gap-3">
-          <div className="flex-1 h-px bg-gray-700" />
-          <span className="text-xs text-gray-400">OR</span>
-          <div className="flex-1 h-px bg-gray-700" />
-        </div>
+        {isGoogleAuthEnabled && (
+          <>
+            <div className="mt-4 flex items-center gap-3">
+              <div className="flex-1 h-px bg-gray-700" />
+              <span className="text-xs text-gray-400">OR</span>
+              <div className="flex-1 h-px bg-gray-700" />
+            </div>
 
-        <div className="mt-4 flex justify-center">
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={() => setFormError("Google sign-in failed")}
-          />
-        </div>
+            <div className="mt-4 flex justify-center">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setFormError("Google sign-in failed")}
+              />
+            </div>
+          </>
+        )}
       </form>
     </div>
   );

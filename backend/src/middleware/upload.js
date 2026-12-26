@@ -1,15 +1,18 @@
 const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("../cloudinary");
+const { isCloudinaryConfigured, filesystemStorage } = require("../storage");
 
-const storage = new CloudinaryStorage({
-  cloudinary,
-  params: {
-    folder: "job-tracker-resumes",
-    resource_type: "raw", // needed for PDFs/docs, not just images
-    allowed_formats: ["pdf", "doc", "docx"],
-  },
-});
+const storage = isCloudinaryConfigured
+  ? new CloudinaryStorage({
+      cloudinary,
+      params: {
+        folder: "job-tracker-resumes",
+        resource_type: "raw", // needed for PDFs/docs, not just images
+        allowed_formats: ["pdf", "doc", "docx"],
+      },
+    })
+  : filesystemStorage("attachments");
 
 const upload = multer({
   storage,

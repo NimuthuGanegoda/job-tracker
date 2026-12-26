@@ -1,0 +1,21 @@
+{
+  "name": "jobtrack-desktop",
+  "productName": "JobTrack",
+  "version": "1.0.0",
+  "description": "Job application tracker with a local database",
+  "main": "desktop/main.js",
+  "private": true,
+  "scripts": {
+    "schema:desktop": "node desktop/scripts/prepare-schema.js",
+    "stage:backend": "node desktop/scripts/stage-backend.js",
+    "ui:desktop": "cd frontend && npm ci && npx vite build --mode desktop",
+    "start": "npm run ui:desktop && npm run schema:desktop && npm run stage:backend && electron .",
+    "dist:win": "npm run ui:desktop && npm run schema:desktop && npm run stage:backend && electron-builder --win",
+    "dist:linux": "npm run ui:desktop && npm run schema:desktop && npm run stage:backend && electron-builder --linux",
+    "dist:mac": "npm run ui:desktop && npm run schema:desktop && npm run stage:backend && electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -167,6 +167,7 @@ npm install
 Create `frontend/.env`:
 ```env
 VITE_API_URL="http://localhost:5001/api"
+# Optional: without a client ID the Google button is hidden and email/password still works.
 VITE_GOOGLE_CLIENT_ID="your_google_client_id.apps.googleusercontent.com"
 ```
 
@@ -215,6 +216,8 @@ Prefer clicking through the dashboard? The equivalent settings are:
 - Set `FRONTEND_URL` on the API to the deployed frontend URL. Comma-separated values are supported.
 - Add that same URL to **Authorized JavaScript origins** in Google Cloud Console.
 
+Google Sign-In is optional. Leave `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` empty and the button is hidden, while email/password signup keeps working. The API answers `503` on `/api/auth/google` until a client ID exists.
+
 ### Free-tier notes
 - Free API services sleep after about 15 minutes of inactivity. [`.github/workflows/keep-alive.yml`](./.github/workflows/keep-alive.yml) pings the health endpoint every 10 minutes; set the repository variable `API_HEALTH_URL` to `https://<api-service>.onrender.com/api/health` to activate it.
 - CORS allows localhost, `*.onrender.com`, `*.netlify.app`, `*.pages.dev`, and anything listed in `FRONTEND_URL`. Add other providers to `DEPLOYED_ORIGIN_PATTERNS` in `backend/src/app.js`.
@@ -229,6 +232,48 @@ uncomment `/^https:\/\/[a-z0-9-]+\.vercel\.app$/i` in DEPLOYED_ORIGIN_PATTERNS.
 - **Frontend (Vercel):** root directory `frontend`, framework preset Vite, set the environment variables listed above.
 - Remember to update `FRONTEND_URL` on the backend and the authorized JavaScript origin in Google Cloud Console once you have your production frontend URL.
 -->
+
+---
+
+## Desktop app (Windows, Linux, macOS)
+
+JobTrack also runs as a desktop application. Electron starts the Express API on a random port bound to `127.0.0.1`, serves the built frontend from that same process, and stores everything in a local SQLite database — no account, no server, no internet connection required.
+
+| What | Where |
+| --- | --- |
+| Database | `%APPDATA%\JobTrack\jobtrack.db` on Windows, `~/Library/Application Support/JobTrack/jobtrack.db` on macOS, `~/.config/JobTrack/jobtrack.db` on Linux |
+| JWT secret | `jwt-secret` next to the database, generated on first launch |
+| Resumes and avatars | `uploads/` next to the database, served from `/uploads` |
+| Schema | `desktop/sqlite-schema.sql`, applied on first launch |
+
+Sign in with any email and password you like: the desktop build keeps its own user table, and the first signup creates the account.
+
+### Build
+
+```bash
+npm install            # Electron and electron-builder
+npm run ui:desktop     # frontend build with VITE_API_URL=/api
+npm run schema:desktop # SQLite DDL into desktop/sqlite-schema.sql
+npm run stage:backend  # backend + production dependencies into desktop/stage
+```
+
+Then package for your platform:
+
+```bash
+npm run dist:win     # NSIS installer and portable .exe
+npm run dist:linux   # AppImage
+npm run dist:mac     # dmg
+```
+
+Artifacts land in `release/`. For development, `npm start` opens the app straight from the working tree.
+
+Notes:
+
+- Each `dist:*` script runs the three preparation steps first, so it is the only command you need.
+- The macOS `.dmg` must be built on macOS. The Windows targets build on Windows without extra tooling; from Linux they need wine plus a 32-bit runtime for NSIS.
+- The desktop build disables Google sign-in: OAuth needs a public redirect origin, so email and password is the sign-in method there.
+- Without Cloudinary credentials, resume and avatar uploads are written to the app data folder instead of the Cloudinary CDN. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` to use Cloudinary instead.
+- To rebuild after a schema change, edit `backend/prisma/schema.prisma`, mirror it in `backend/prisma/schema.sqlite.prisma`, and rerun `npm run schema:desktop`.
 
 ---
 

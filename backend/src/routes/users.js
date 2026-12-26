@@ -7,6 +7,7 @@ const validate = require("../middleware/validate");
 const { authLimiter } = require("../middleware/rateLimiter");
 const { updateProfileSchema, changePasswordSchema } = require("../validators/userValidators");
 const uploadAvatar = require("../middleware/uploadAvatar");
+const { storedUrl } = require("../storage");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -65,7 +66,7 @@ router.post("/me/avatar", uploadAvatar.single("avatar"), async (req, res, next) 
     }
     const user = await prisma.user.update({
       where: { id: req.userId },
-      data: { avatarUrl: req.file.path },
+      data: { avatarUrl: storedUrl(req.file, "avatars") },
       select: profileSelect,
     });
     res.json(serializeProfile(user));
