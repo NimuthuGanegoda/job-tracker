@@ -6,7 +6,9 @@ services:
     name: jobtrack-api
     runtime: node
     plan: free
-    region: oregon
+    # Regions cannot be changed after creation: keep this in sync with the
+    # database's region so each query stays inside one datacentre.
+    region: singapore
     rootDir: backend
     buildCommand: npm install && npm run build
     startCommand: npm start
