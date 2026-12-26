@@ -243,6 +243,7 @@ JobTrack also runs as a desktop application. Electron starts the Express API on 
 | --- | --- |
 | Database | `%APPDATA%\JobTrack\jobtrack.db` on Windows, `~/Library/Application Support/JobTrack/jobtrack.db` on macOS, `~/.config/JobTrack/jobtrack.db` on Linux |
 | JWT secret | `jwt-secret` next to the database, generated on first launch |
+| Resumes and avatars | `uploads/` next to the database, served from `/uploads` |
 | Schema | `desktop/sqlite-schema.sql`, applied on first launch |
 
 Sign in with any email and password you like: the desktop build keeps its own user table, and the first signup creates the account.
@@ -271,6 +272,7 @@ Notes:
 - Each `dist:*` script runs the three preparation steps first, so it is the only command you need.
 - The macOS `.dmg` must be built on macOS. The Windows targets build on Windows without extra tooling; from Linux they need wine plus a 32-bit runtime for NSIS.
 - The desktop build disables Google sign-in: OAuth needs a public redirect origin, so email and password is the sign-in method there.
+- Without Cloudinary credentials, resume and avatar uploads are written to the app data folder instead of the Cloudinary CDN. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` to use Cloudinary instead.
 - To rebuild after a schema change, edit `backend/prisma/schema.prisma`, mirror it in `backend/prisma/schema.sqlite.prisma`, and rerun `npm run schema:desktop`.
 
 ---

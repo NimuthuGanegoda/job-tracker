@@ -5,6 +5,7 @@ const requireAuth = require("../middleware/auth");
 const validate = require("../middleware/validate");
 const { applicationSchema, activityLogSchema } = require("../validators/applicationValidators");
 const upload = require("../middleware/upload");
+const { storedUrl } = require("../storage");
 const uploadCsv = require("../middleware/uploadCsv");
 const cloudinary = require("../cloudinary");
 const { buildCsv } = require("../utils/csv");
@@ -287,7 +288,7 @@ router.post("/:id/attachments", upload.single("file"), async (req, res, next) =>
     const attachment = await prisma.attachment.create({
       data: {
         fileName: req.file.originalname,
-        url: req.file.path, // Cloudinary URL
+        url: storedUrl(req.file, "attachments"),
         applicationId: Number(id),
       },
     });

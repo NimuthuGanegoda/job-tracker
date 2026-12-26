@@ -47,6 +47,7 @@ async function startApi() {
   process.env.JWT_SECRET = jwtSecret();
   process.env.PRISMA_CLIENT_MODULE = path.join(backendRoot(), "prisma", "generated", "sqlite-client");
   process.env.SERVE_STATIC_DIR = frontendRoot();
+  process.env.UPLOAD_DIR = path.join(dataDir, "uploads");
   process.env.PORT = "0";
 
   const server = require(path.join(backendRoot(), "src", "index.js"));
@@ -61,12 +62,6 @@ async function startApi() {
   });
   console.log(`JobTrack API on http://127.0.0.1:${server.address().port}`);
   return server.address().port;
-}
-
-function openExternal(event, url) {
-  if (url.startsWith("http://127.0.0.1")) return;
-  event.preventDefault();
-  shell.openExternal(url);
 }
 
 async function createWindow(port) {
@@ -86,14 +81,26 @@ async function createWindow(port) {
     },
   });
 
+  const origin = `http://127.0.0.1:${port}`;
+  // Attachment links are relative (/uploads/...), so they need the local origin
+  // before the system browser can open them.
+  const openInBrowser = (url) => {
+    const absolute = url.startsWith("/") ? `${origin}${url}` : url;
+    shell.openExternal(absolute).catch(() => {});
+  };
+
   win.once("ready-to-show", () => win.show());
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    openInBrowser(url);
     return { action: "deny" };
   });
-  win.webContents.on("will-navigate", openExternal);
+  win.webContents.on("will-navigate", (event, url) => {
+    if (url.startsWith(origin)) return;
+    event.preventDefault();
+    openInBrowser(url);
+  });
 
-  await win.loadURL(`http://127.0.0.1:${port}/`);
+  await win.loadURL(`${origin}/`);
 }
 
 if (!app.requestSingleInstanceLock()) {

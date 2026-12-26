@@ -1,16 +1,19 @@
 const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("../cloudinary");
+const { isCloudinaryConfigured, filesystemStorage } = require("../storage");
 
-const storage = new CloudinaryStorage({
-    cloudinary,
-    params: {
-        folder: "job-tracker-avatars",
-        resource_type: "image",
-        allowed_formats: ["jpg", "jpeg", "png", "webp"],
-        transformation: [{ width: 200, height: 200, crop: "fill", gravity: "face" }],
-    },
-});
+const storage = isCloudinaryConfigured
+    ? new CloudinaryStorage({
+        cloudinary,
+        params: {
+            folder: "job-tracker-avatars",
+            resource_type: "image",
+            allowed_formats: ["jpg", "jpeg", "png", "webp"],
+            transformation: [{ width: 200, height: 200, crop: "fill", gravity: "face" }],
+        },
+    })
+    : filesystemStorage("avatars");
 
 const uploadAvatar = multer({
     storage,

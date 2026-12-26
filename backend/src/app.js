@@ -81,6 +81,16 @@ app.use("/api/users", userRoutes);
 app.use("/api/contacts", contactRoutes);
 app.use("/api/notifications", notificationRoutes);
 
+const { isCloudinaryConfigured, uploadsDir } = require("./storage");
+
+if (!isCloudinaryConfigured) {
+  // Local uploads live on disk when Cloudinary is not configured.
+  app.use(
+    "/uploads",
+    express.static(uploadsDir, { index: false, dotfiles: "deny", maxAge: "1d" })
+  );
+}
+
 const staticDir = process.env.SERVE_STATIC_DIR ? path.resolve(process.env.SERVE_STATIC_DIR) : null;
 
 if (staticDir) {

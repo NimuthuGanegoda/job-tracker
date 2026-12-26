@@ -2,3 +2,4 @@ node_modules/
 release/
 desktop/stage/
 backend/prisma/generated/
+backend/uploads/
