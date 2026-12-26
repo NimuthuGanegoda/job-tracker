@@ -60,6 +60,9 @@ function AppRoutes() {
   );
 }
 
+// BASE_URL is "/job-tracker/" on GitHub Pages and "/" everywhere else.
+const routerBase = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
+
 function App() {
   const googleClientId =
     import.meta.env.VITE_GOOGLE_CLIENT_ID ||
@@ -68,7 +71,7 @@ function App() {
   return (
     <GoogleOAuthProvider clientId={googleClientId}>
       <ErrorBoundary>
-        <BrowserRouter>
+        <BrowserRouter basename={routerBase}>
           <ThemeProvider>
             <AuthProvider>
               <OnboardingProvider>

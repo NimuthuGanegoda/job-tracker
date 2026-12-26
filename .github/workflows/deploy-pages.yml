@@ -1,0 +1,74 @@
+name: Deploy frontend to GitHub Pages
+
+# Repository variables used by the build (Settings -> Secrets and variables -> Actions -> Variables):
+#   VITE_API_URL            e.g. https://your-api-host/api
+#   VITE_GOOGLE_CLIENT_ID   optional; the Google button stays hidden when empty
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "backend/src/app.js"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Warn about a missing API URL
+        if: vars.VITE_API_URL == ''
+        run: echo "::warning::VITE_API_URL is not set, so the build will call http://localhost:5001/api and the deployed site cannot reach an API."
+
+      - name: Build
+        working-directory: frontend
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+        run: npm run build
+
+      # Pages has no rewrite rules; serving index.html for unknown paths lets the
+      # client-side router handle deep links such as /job-tracker/settings.
+      - name: Add SPA fallback
+        working-directory: frontend
+        run: cp dist/index.html dist/404.html
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

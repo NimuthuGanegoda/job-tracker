@@ -39,6 +39,16 @@ describe("Health check and CORS allowlist", () => {
     expect(res.headers["access-control-allow-origin"]).toBe("https://staging.example.com");
   });
 
+  it("matches FRONTEND_URL entries that were pasted with a path", async () => {
+    process.env.FRONTEND_URL = "https://nimuthuganegoda.github.io/job-tracker/";
+
+    const res = await request(app)
+      .get("/api/health")
+      .set("Origin", "https://nimuthuganegoda.github.io");
+
+    expect(res.headers["access-control-allow-origin"]).toBe("https://nimuthuganegoda.github.io");
+  });
+
   it("omits CORS headers for a foreign origin", async () => {
     process.env.FRONTEND_URL = "https://jobtrack.example.com";
 

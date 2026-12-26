@@ -39,15 +39,26 @@ const DEPLOYED_ORIGIN_PATTERNS = [
 ];
 
 // FRONTEND_URL accepts a comma-separated list so preview deployments can be added.
+function configuredOrigins() {
+  return (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => {
+      try {
+        // Tolerate values pasted with a trailing slash or a path, e.g.
+        // https://user.github.io/job-tracker/ -> https://user.github.io
+        return new URL(value).origin;
+      } catch {
+        return value.replace(/\/$/, "");
+      }
+    });
+}
+
 function isAllowedOrigin(origin) {
   if (!origin) return true;
 
-  const configuredOrigins = (process.env.FRONTEND_URL || "")
-    .split(",")
-    .map((value) => value.trim().replace(/\/$/, ""))
-    .filter(Boolean);
-
-  if (configuredOrigins.includes(origin)) return true;
+  if (configuredOrigins().includes(origin)) return true;
 
   return [...LOCAL_ORIGIN_PATTERNS, ...DEPLOYED_ORIGIN_PATTERNS].some((pattern) =>
     pattern.test(origin)
